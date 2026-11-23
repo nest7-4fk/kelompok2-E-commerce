@@ -107,22 +107,37 @@
           <span id="cart-badge" class="hidden absolute top-1 right-1 w-4 h-4 bg-ochre-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">0</span>
         </button>
 
-        <!-- Dinamis Auth Cek (Customer, Admin, atau Tamu) -->
+        <!-- Dinamis Auth Cek (Customer, Penjual, Admin, atau Tamu) -->
         @auth
           <div class="hidden sm:flex items-center gap-3 pl-2 border-l border-gray-300">
             <span class="text-xs font-bold text-forest-900">Halo, {{ Auth::user()->name }}</span>
             @if(Auth::user()->role === 'admin')
               <a href="/admin" class="px-3 py-1.5 rounded-full bg-ochre-500 hover:bg-ochre-600 text-forest-950 text-xs font-bold transition-all">Panel Admin</a>
+            @elseif(Auth::user()->role === 'artisan')
+              <a href="/artisan" class="px-3 py-1.5 rounded-full bg-ochre-500 hover:bg-ochre-600 text-forest-950 text-xs font-bold transition-all">Panel Penjual</a>
             @endif
             <form action="/logout" method="POST" class="inline">
               @csrf
-              <button type="submit" class="px-3 py-1.5 rounded-full bg-red-600 hover:bg-red-700 text-white text-xs font-semibold transition-all">Keluar</button>
+              <button type="submit" class="px-3 py-1.5 rounded-full bg-red-600 hover:bg-red-700 text-white text-xs font-semibold transition-all cursor-pointer">Keluar</button>
             </form>
           </div>
         @else
-          <a href="/login" class="hidden sm:inline-flex items-center justify-center px-6 py-2.5 rounded-full bg-forest-900 hover:bg-forest-950 text-white text-sm font-semibold transition-all shadow-sm">
-            Masuk
-          </a>
+          <div class="relative hidden sm:block" id="login-dropdown-wrapper">
+            <button type="button" onclick="toggleLoginDropdown()" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-forest-900 hover:bg-forest-950 text-white text-sm font-semibold transition-all shadow-sm cursor-pointer">
+              Masuk <i class="fa-solid fa-chevron-down text-[10px]"></i>
+            </button>
+            <div id="login-dropdown" class="hidden absolute right-0 mt-2 w-52 bg-white rounded-2xl shadow-xl border border-[#EBE5D8] py-2 z-50">
+              <div class="px-4 py-1.5 text-[11px] font-bold uppercase tracking-wider text-gray-400 border-b border-gray-100">
+                Masuk sebagai?
+              </div>
+              <a href="/login?role=customer" class="flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-forest-900 hover:bg-cream-bg transition-colors">
+                <i class="fa-solid fa-bag-shopping text-ochre-500 w-4"></i> Pembeli
+              </a>
+              <a href="/login?role=artisan" class="flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-forest-900 hover:bg-cream-bg transition-colors">
+                <i class="fa-solid fa-store text-ochre-500 w-4"></i> Penjual
+              </a>
+            </div>
+          </div>
         @endauth
 
         <button onclick="toggleMobileMenu()" class="md:hidden w-10 h-10 rounded-full hover:bg-black/5 flex items-center justify-center text-gray-700">
@@ -138,19 +153,25 @@
       <a href="#cerita" onclick="toggleMobileMenu()" class="block text-gray-700 font-medium py-1">Cerita Karya</a>
       <a href="#pengrajin" onclick="toggleMobileMenu()" class="block text-gray-700 font-medium py-1">Pengrajin</a>
       <a href="#custom" onclick="toggleMobileMenu(); openToast('Fitur Custom Order segera hadir!')" class="block text-gray-700 font-medium py-1">Custom</a>
-      <div class="pt-2 border-t border-gray-200">
+      <div class="pt-2 border-t border-gray-200 space-y-2">
         @auth
-          <div class="py-2 text-xs font-bold text-forest-900">Masuk sebagai: {{ Auth::user()->name }}</div>
+          <div class="py-1 text-xs font-bold text-forest-900">Masuk sebagai: {{ Auth::user()->name }}</div>
           @if(Auth::user()->role === 'admin')
-            <a href="/admin" class="block w-full py-2 rounded-xl bg-ochre-500 text-forest-950 font-bold text-center text-xs mb-2">Panel Admin</a>
+            <a href="/admin" class="block w-full py-2 rounded-xl bg-ochre-500 text-forest-950 font-bold text-center text-xs">Panel Admin</a>
+          @elseif(Auth::user()->role === 'artisan')
+            <a href="/artisan" class="block w-full py-2 rounded-xl bg-ochre-500 text-forest-950 font-bold text-center text-xs">Panel Penjual</a>
           @endif
           <form action="/logout" method="POST">
             @csrf
             <button type="submit" class="w-full py-2.5 rounded-full bg-red-600 text-white font-semibold text-center text-xs">Keluar</button>
           </form>
         @else
-          <a href="/login" class="block w-full py-2.5 rounded-full bg-forest-900 text-white font-semibold text-center text-sm">
-            Masuk ke Akun
+          <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400">Masuk sebagai?</p>
+          <a href="/login?role=customer" class="block w-full py-2.5 rounded-full bg-forest-900 text-white font-semibold text-center text-sm">
+            Masuk Pembeli
+          </a>
+          <a href="/login?role=artisan" class="block w-full py-2.5 rounded-full border border-forest-900 text-forest-900 font-semibold text-center text-sm">
+            Masuk Penjual
           </a>
         @endauth
       </div>
@@ -360,8 +381,8 @@
           <ul class="space-y-2.5 text-sm text-gray-400">
             <li><a href="#kategori" class="hover:text-white transition-colors">Produk</a></li>
             <li><a href="#kategori" class="hover:text-white transition-colors">Kategori</a></li>
-            <li><a href="/login" class="hover:text-white transition-colors">Masuk Akun</a></li>
-            <li><a href="/register" class="hover:text-white transition-colors">Daftar Akun</a></li>
+            <li><a href="/login?role=customer" class="hover:text-white transition-colors">Masuk Pembeli</a></li>
+            <li><a href="/login?role=artisan" class="hover:text-white transition-colors">Masuk Penjual</a></li>
           </ul>
         </div>
         <div>
@@ -460,7 +481,7 @@
   <!-- ==================== JAVASCRIPT APP LOGIC ==================== -->
   <script>
     const categories = <?php echo json_encode($dbCategories ?? []); ?>;
-    const products = <?php echo json_encode($dbProducts ?? []); ?>.map(p => ({
+    let products = <?php echo json_encode($dbProducts ?? []); ?>.map(p => ({
       ...p,
       price: Number(p.price),
       id: Number(p.id)
@@ -478,11 +499,37 @@
       }).format(number);
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', async () => {
       renderCategories();
+      if (products.length === 0) {
+        await loadProductsFromApi();
+      }
       renderProducts();
       updateCartUI();
     });
+
+    async function loadProductsFromApi() {
+      try {
+        const res = await fetch('/api/products');
+        const json = await res.json();
+        const list = Array.isArray(json) ? json : (json.data || []);
+        products = list.map(p => ({
+          id: Number(p.id),
+          name: p.name,
+          category: p.category || 'Kerajinan',
+          categorySlug: p.categorySlug || 'kerajinan',
+          artisan: p.artisan || 'Pengrajin Banua',
+          price: Number(p.base_price ?? p.price ?? 0),
+          rating: p.rating || '5.0',
+          tag: p.badge || p.tag || '',
+          tagColor: p.badge === 'TERLARIS' ? 'bg-emerald-800 text-white' : (p.badge === 'BARU' ? 'bg-teal-700 text-white' : 'bg-forest-900 text-white'),
+          image: p.thumbnail_url || p.image || 'https://images.unsplash.com/photo-1590874103328-eac38a683ce7?q=80&w=600',
+          description: p.description || ''
+        }));
+      } catch (e) {
+        console.error('Gagal load produk dari API:', e);
+      }
+    }
 
     function renderCategories() {
       const container = document.getElementById('category-cards-container');
@@ -850,6 +897,19 @@
       const menu = document.getElementById('mobile-menu');
       if (menu) menu.classList.toggle('hidden'); 
     }
+
+    function toggleLoginDropdown() {
+      const dd = document.getElementById('login-dropdown');
+      if (dd) dd.classList.toggle('hidden');
+    }
+
+    document.addEventListener('click', (e) => {
+      const wrapper = document.getElementById('login-dropdown-wrapper');
+      const dd = document.getElementById('login-dropdown');
+      if (wrapper && dd && !wrapper.contains(e.target)) {
+        dd.classList.add('hidden');
+      }
+    });
   </script>
 </body>
 </html>

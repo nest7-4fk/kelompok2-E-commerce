@@ -107,6 +107,14 @@ Route::post('/login', function (Request $request) {
     if (Auth::attempt($credentials)) {
         $user = Auth::user();
 
+        // Cek kesesuaian role yang dipilih (Pembeli vs Penjual)
+        $loginAs = $request->input('login_as');
+        if ($loginAs && $user->role !== 'admin' && $user->role !== $loginAs) {
+            Auth::logout();
+            $label = $loginAs === 'artisan' ? 'Penjual' : 'Pembeli';
+            return back()->withErrors(['email' => "Akun ini bukan akun $label! Silakan pilih tipe login yang sesuai."]);
+        }
+
         if ($user->role === 'admin' && $user->status === 'pending') {
             Auth::logout();
             return back()->withErrors(['email' => 'Akun admin Anda masih menunggu persetujuan dari Admin Utama!']);

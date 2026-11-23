@@ -10,8 +10,17 @@
   <div class="bg-white p-8 rounded-2xl shadow-sm border border-[#EBE5D8] w-full max-w-md">
     <div class="text-center mb-6">
       <a href="/" class="text-2xl font-bold text-[#0F2C22]">Banua<span class="text-[#C79A46]">Craft</span></a>
-      <p class="text-sm text-gray-500 mt-1">Silakan masuk ke akun Anda</p>
+      <h2 class="text-base font-bold text-[#0F2C22] mt-2">
+        {{ request('role') === 'artisan' ? 'Masuk Akun Penjual (Pengrajin)' : 'Masuk Akun Pembeli' }}
+      </h2>
+      <p class="text-xs text-gray-500 mt-1">Silakan masuk ke akun Anda</p>
     </div>
+
+    @if(session('success'))
+      <div class="mb-4 p-3 bg-emerald-100 text-emerald-800 rounded-xl text-xs font-medium">
+        {{ session('success') }}
+      </div>
+    @endif
 
     @if($errors->any())
       <div class="mb-4 p-3 bg-red-100 text-red-700 rounded-xl text-xs font-medium">
@@ -21,6 +30,8 @@
 
     <form action="/login" method="POST" class="space-y-4">
       @csrf
+      <input type="hidden" name="login_as" value="{{ request('role', 'customer') }}">
+
       <div>
         <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Email</label>
         <input type="email" name="email" required class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-[#0F2C22]">
@@ -29,7 +40,9 @@
         <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Password</label>
         <input type="password" name="password" required class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-[#0F2C22]">
       </div>
-      <button type="submit" class="w-full py-3 bg-[#0F2C22] text-white font-bold rounded-xl text-sm hover:bg-[#153A2D] transition-colors">Masuk</button>
+      <button type="submit" class="w-full py-3 bg-[#0F2C22] text-white font-bold rounded-xl text-sm hover:bg-[#153A2D] transition-colors">
+        Masuk
+      </button>
     </form>
 
     <p class="text-center text-xs text-gray-500 mt-6">
