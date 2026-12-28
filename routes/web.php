@@ -55,43 +55,6 @@ Route::get('/', function () {
     ]);
 });
 
-Route::post('/api/checkout', function (Request $request) {
-    $items = $request->input('items');
-    if (empty($items)) {
-        return response()->json(['error' => 'Keranjang kosong'], 400);
-    }
-
-    try {
-        DB::beginTransaction();
-
-        $orderId = DB::table('orders')->insertGetId([
-            'customer_name'    => Auth::check() ? Auth::user()->name : 'Pelanggan Tamu',
-            'customer_phone'   => '08123456789',
-            'shipping_address' => 'Kalimantan Selatan',
-            'total_amount'     => $request->input('total_amount'),
-            'status'           => 'pending',
-            'created_at'       => now()
-        ]);
-
-        foreach ($items as $item) {
-            DB::table('order_items')->insert([
-                'order_id'          => $orderId,
-                'product_id'        => $item['id'],
-                'price_at_purchase' => $item['price'],
-                'quantity'          => $item['quantity']
-            ]);
-            DB::table('products')->where('id', $item['id'])->decrement('stock', $item['quantity']);
-        }
-
-        DB::commit();
-        return response()->json(['success' => true, 'order_id' => $orderId, 'message' => "Pesanan #$orderId berhasil disimpan!"]);
-    } catch (\Exception $e) {
-        DB::rollBack();
-        return response()->json(['error' => $e->getMessage()], 500);
-    }
-});
-
-
 /*
 |--------------------------------------------------------------------------
 | 2. AUTHENTICATION (Login, Register dengan Pilihan Role, & Logout)
@@ -107,7 +70,6 @@ Route::post('/login', function (Request $request) {
     if (Auth::attempt($credentials)) {
         $user = Auth::user();
 
-        // Cek kesesuaian role yang dipilih (Pembeli vs Penjual)
         $loginAs = $request->input('login_as');
         if ($loginAs && $user->role !== 'admin' && $user->role !== $loginAs) {
             Auth::logout();
@@ -119,9 +81,9 @@ Route::post('/login', function (Request $request) {
             Auth::logout();
             return back()->withErrors(['email' => 'Akun admin Anda masih menunggu persetujuan dari Admin Utama!']);
         }
-        
+
         $request->session()->regenerate();
-        
+
         if ($user->role === 'admin') {
             return redirect('/admin');
         } elseif ($user->role === 'artisan') {
@@ -161,8 +123,8 @@ Route::post('/register', function (Request $request) {
         'updated_at' => now()
     ]);
 
-    $message = $isAdminPortal 
-        ? 'Pendaftaran Admin berhasil! Menunggu persetujuan Admin Utama.' 
+    $message = $isAdminPortal
+        ? 'Pendaftaran Admin berhasil! Menunggu persetujuan Admin Utama.'
         : 'Registrasi berhasil! Silakan login.';
 
     return redirect('/login')->with('success', $message);
@@ -175,7 +137,6 @@ Route::post('/logout', function (Request $request) {
     return redirect('/');
 });
 
-
 /*
 |--------------------------------------------------------------------------
 | 3. ADMIN PANEL ROUTES
@@ -186,7 +147,7 @@ Route::prefix('admin')->middleware(['auth'])->group(function () {
         if (Auth::user()->role !== 'admin') { return redirect('/'); }
         $totalProducts = DB::table('products')->count();
         $totalOrders = DB::table('orders')->count();
-        $totalRevenue = DB::table('orders')->where('status', 'completed')->sum('total_amount');
+        $totalRevenue = DB::table('orders')->where('status', 'paid')->sum('gross_amount');
         $attendanceToday = DB::table('employee_attendances')->whereDate('created_at', today())->count();
 
         return view('admin.dashboard', compact('totalProducts', 'totalOrders', 'totalRevenue', 'attendanceToday'));
@@ -205,7 +166,6 @@ Route::prefix('admin')->middleware(['auth'])->group(function () {
     });
 });
 
-
 /*
 |--------------------------------------------------------------------------
 | 4. ARTISAN / PENGRAJIN PANEL ROUTES
@@ -218,17 +178,13 @@ Route::prefix('artisan')->middleware(['auth'])->group(function () {
         }
 
         $user = Auth::user();
-
-        // Ambil data toko atau produk milik pengrajin yang sedang login
-        // (Asumsi produk dihubungkan dengan store_id atau user, kita ambil data ringkasan)
-        $totalProducts = DB::table('products')->count(); // Nanti bisa difilter per toko pengrajin
-        $totalRevenue = DB::table('orders')->where('status', 'completed')->sum('total_amount');
+        $totalProducts = DB::table('products')->count();
+        $totalRevenue = DB::table('orders')->where('status', 'paid')->sum('gross_amount');
         $recentOrders = DB::table('orders')->orderBy('created_at', 'desc')->limit(5)->get();
 
         return view('artisan.dashboard', compact('user', 'totalProducts', 'totalRevenue', 'recentOrders'));
     });
 
-    // Fitur tambah produk untuk pengrajin
     Route::post('/products/store', function (Request $request) {
         if (Auth::user()->role !== 'artisan') { return redirect('/'); }
 
@@ -243,7 +199,7 @@ Route::prefix('artisan')->middleware(['auth'])->group(function () {
         DB::table('products')->insert([
             'name' => $request->input('name'),
             'category_id' => $request->input('category_id'),
-            'store_id' => 1, // Default store ID pengrajin
+            'store_id' => 1,
             'base_price' => $request->input('base_price'),
             'stock' => $request->input('stock'),
             'description' => $request->input('description'),

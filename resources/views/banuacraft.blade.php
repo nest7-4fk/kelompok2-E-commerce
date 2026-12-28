@@ -862,29 +862,60 @@
         return;
       }
       const subtotal = cart.reduce((acc, curr) => acc + (curr.price * curr.quantity), 0);
-      const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+      const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+      const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
 
       try {
         const res = await fetch('/api/checkout', {
           method: 'POST',
-          headers: { 
+          headers: {
             'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': csrfToken
+            'Accept': 'application/json',
+            ...(csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : {})
           },
           body: JSON.stringify({
             total_amount: subtotal,
+            gross_amount: subtotal,
             items: cart
           })
         });
-        const result = await res.json();
-        if (result.success) {
-          toggleCartDrawer(false);
-          openToast(result.message);
-          cart = [];
-          updateCartUI();
-        } else {
-          openToast('Gagal checkout: ' + (result.error || 'Terjadi kesalahan'));
+
+        const rawText = await res.text();
+        let result;
+        try {
+          result = JSON.parse(rawText);
+        } catch (parseErr) {
+          console.error('Respons server bukan JSON:', rawText);
+          openToast(`Gagal checkout (HTTP ${res.status}): respons server bukan JSON.`);
+          return;
         }
+
+              if (!res.ok) {
+          openToast('Gagal checkout: ' + (result.error || result.message || `HTTP ${res.status}`));
+          return;
+        }
+
+        const redirectUrl = result.redirect_url || result.payment_url || result.data?.redirect_url;
+
+        cart = [];
+        updateCartUI();
+        toggleCartDrawer(false);
+
+        if (redirectUrl) {
+          openToast('Mengalihkan ke halaman pembayaran Midtrans...');
+          window.location.href = redirectUrl;
+          return;
+        }
+
+        openToast(result.message || `Pesanan #${result.order_code || result.order_id || ''} berhasil dibuat!`);
+
+        if (result.redirect_url) {
+          openToast('Mengalihkan ke halaman pembayaran Midtrans...');
+          window.location.href = result.redirect_url;
+          return;
+        }
+
+        openToast(result.message || 'Pesanan berhasil dibuat!');
       } catch (e) {
         console.error(e);
         openToast('Gagal menghubungi server database.');
